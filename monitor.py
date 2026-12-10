@@ -301,12 +301,12 @@ def main():
             sys.exit(1)
         fx_rate, fx_note = fetch_fx_rate()
         test_variants = [
-            {"title": "PowerShot G7 X Mark III (銀色)", "available": True,
-             "preorder": False, "lead_days": "", "active": True,
+            {"title": "PowerShot G7 X Mark III (銀色)", "available": False,
+             "preorder": True, "lead_days": "180", "active": True,
              "sku": "3638C008AB02", "price": "6680.0 HKD",
              "amount": 6680.0, "currency": "HKD", "color": "银色"},
             {"title": "PowerShot G7 X Mark III (黑色)", "available": False,
-             "preorder": False, "lead_days": "", "active": False,
+             "preorder": True, "lead_days": "180", "active": True,
              "sku": "3637C008AB02", "price": "6680.0 HKD",
              "amount": 6680.0, "currency": "HKD", "color": "黑色"},
         ]
