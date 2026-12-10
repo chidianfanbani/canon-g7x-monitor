@@ -18,6 +18,11 @@ from email.mime.text import MIMEText
 
 import requests
 
+try:
+    from curl_cffi import requests as cffi_requests
+except ImportError:
+    cffi_requests = None
+
 # ---------------- 环境变量配置（带默认值） ----------------
 PRODUCT_HANDLE = os.environ.get("PRODUCT_HANDLE", "powershot-g7-x-mark-iii")
 PRODUCT_URL = os.environ.get(
@@ -87,6 +92,8 @@ def fetch_preorder_map(url, timeout=15):
 
     返回 {variant_id: {"preorder": bool, "lead_days": "180"}}；
     页面被限流 / 解析失败时返回空 dict，不影响现货判断。
+    用 curl_cffi 模拟 Chrome 指纹直连，避免裸 requests 被 Cloudflare 拦截；
+    缺少 curl_cffi 时降级回 requests。
     """
     try:
         headers = {
@@ -96,7 +103,10 @@ def fetch_preorder_map(url, timeout=15):
             "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
             "Referer": url,
         }
-        r = requests.get(url, headers=headers, timeout=timeout)
+        if cffi_requests is not None:
+            r = cffi_requests.get(url, headers=headers, impersonate="chrome", timeout=timeout)
+        else:
+            r = requests.get(url, headers=headers, timeout=timeout)
         if r.status_code != 200:
             return {}
         html = r.text
