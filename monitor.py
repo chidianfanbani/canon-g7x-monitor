@@ -83,15 +83,15 @@ def extract_color(title):
 
 
 def fetch_preorder_map(url, timeout=15):
-    """抓取商品页内嵌 JSON，按变体 id 提取预售标记。
+    """解析商品页 canon-current-product-json，按变体 id 提取预售标记。
 
     返回 {variant_id: {"preorder": bool, "lead_days": "180"}}；
     页面被限流 / 解析失败时返回空 dict，不影响现货判断。
     """
     try:
         headers = {
-            "User-Agent": ("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) "
-                           "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"),
+            "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                           "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"),
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
             "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
             "Referer": url,
@@ -100,17 +100,21 @@ def fetch_preorder_map(url, timeout=15):
         if r.status_code != 200:
             return {}
         html = r.text
+        m = re.search(
+            r'<script[^>]*id="canon-current-product-json"[^>]*>([\s\S]*?)</script>', html)
+        if not m:
+            return {}
+        data = json.loads(m.group(1).strip())
         result = {}
-        pattern = re.compile(
-            r'"id":\s*(\d+)[\s\S]*?"is_preorder":\s*(true|false)'
-            r'[\s\S]*?"preorder_lead_days":\s*"([^"]*)"')
-        for m in pattern.finditer(html):
-            result[m.group(1)] = {
-                "preorder": m.group(2) == "true",
-                "lead_days": m.group(3),
-            }
+        for v in data.get("variants", []):
+            vid = str(v.get("id") or "")
+            if vid:
+                result[vid] = {
+                    "preorder": bool(v.get("is_preorder")),
+                    "lead_days": str(v.get("preorder_lead_days") or ""),
+                }
         return result
-    except requests.RequestException:
+    except Exception:
         return {}
 
 
