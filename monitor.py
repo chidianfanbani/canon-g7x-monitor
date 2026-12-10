@@ -108,11 +108,13 @@ def fetch_preorder_map(url, timeout=15):
         else:
             r = requests.get(url, headers=headers, timeout=timeout)
         if r.status_code != 200:
+            print(f"[诊断] 商品页抓取 HTTP {r.status_code}，预售标记不可用", flush=True)
             return {}
         html = r.text
         m = re.search(
             r'<script[^>]*id="canon-current-product-json"[^>]*>([\s\S]*?)</script>', html)
         if not m:
+            print(f"[诊断] 商品页未匹配到预售 JSON（bytes={len(html)}）", flush=True)
             return {}
         data = json.loads(m.group(1).strip())
         result = {}
@@ -123,8 +125,10 @@ def fetch_preorder_map(url, timeout=15):
                     "preorder": bool(v.get("is_preorder")),
                     "lead_days": str(v.get("preorder_lead_days") or ""),
                 }
+        print(f"[诊断] 商品页抓取 OK，变体数={len(result)}", flush=True)
         return result
-    except Exception:
+    except Exception as e:
+        print(f"[诊断] 商品页抓取异常: {type(e).__name__}: {e}", flush=True)
         return {}
 
 
